@@ -157,7 +157,7 @@ public class SPARQLClient extends EndpointClientBase
     
     public Model loadModel(Query query)
     {
-        try (Response cr = query(query, Model.class))
+        try (Response cr = successful(query(query, Model.class)))
         {
             return cr.readEntity(Model.class);
         }
@@ -165,15 +165,15 @@ public class SPARQLClient extends EndpointClientBase
 
     public Dataset loadDataset(Query query)
     {
-        try (Response cr = query(query, Dataset.class))
+        try (Response cr = successful(query(query, Dataset.class)))
         {
             return cr.readEntity(Dataset.class);
         }
     }
-    
+
     public ResultSetRewindable select(Query query)
     {
-        try (Response cr = query(query, ResultSet.class))
+        try (Response cr = successful(query(query, ResultSet.class)))
         {
             return cr.readEntity(ResultSetRewindable.class);
         }
@@ -191,7 +191,7 @@ public class SPARQLClient extends EndpointClientBase
 
     public boolean ask(Query query)
     {
-        try (Response cr = query(query, getReadableBooleanMediaTypes(), new MultivaluedHashMap(), new MultivaluedHashMap()))
+        try (Response cr = successful(query(query, getReadableBooleanMediaTypes(), new MultivaluedHashMap(), new MultivaluedHashMap())))
         {
             try
             {
@@ -235,6 +235,7 @@ public class SPARQLClient extends EndpointClientBase
      * 
      * @param updateRequest post request
      * @param params name/value pairs of request parameters or null, if none
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the endpoint does not answer with success
      */
     public void update(UpdateRequest updateRequest, MultivaluedMap<String, String> params)
     {
@@ -242,7 +243,8 @@ public class SPARQLClient extends EndpointClientBase
         if (params != null) formData.putAll(params);
         formData.putSingle(UPDATE_PARAM_NAME, updateRequest.toString());
 
-        try (Response response = post(formData, MediaType.APPLICATION_FORM_URLENCODED_TYPE, new MediaType[]{}, null))
+        // an update the endpoint refused is not one that was applied: the status is the only thing that says so
+        try (Response response = successful(post(formData, MediaType.APPLICATION_FORM_URLENCODED_TYPE, new MediaType[]{}, null)))
         {
             // Response automatically closed by try-with-resources
         }
