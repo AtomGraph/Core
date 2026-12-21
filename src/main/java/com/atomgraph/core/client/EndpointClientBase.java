@@ -165,11 +165,7 @@ public abstract class EndpointClientBase extends ClientBase
      */
     public Response successful(Response cr)
     {
-        if (cr.getStatusInfo().getFamily() == Response.Status.Family.SUCCESSFUL) return cr;
-
-        UpstreamResponseException ex = new UpstreamResponseException(getEndpoint().getUri(), cr.getStatusInfo(), cr.getMediaType());
-        cr.close();
-        throw ex;
+        return successful(getEndpoint().getUri(), cr);
     }
 
     public final WebTarget getEndpoint()

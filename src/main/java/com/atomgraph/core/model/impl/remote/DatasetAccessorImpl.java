@@ -19,10 +19,11 @@ package com.atomgraph.core.model.impl.remote;
 
 import org.apache.jena.rdf.model.Model;
 import com.atomgraph.core.client.GraphStoreClient;
-import com.atomgraph.core.exception.BadGatewayException;
+import com.atomgraph.core.exception.UpstreamResponseException;
 import com.atomgraph.core.model.DatasetAccessor;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.ProcessingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,7 +34,7 @@ import org.slf4j.LoggerFactory;
  * @author Martynas Jusevičius {@literal <martynas@atomgraph.com>}
  */
 @Deprecated
-public class DatasetAccessorImpl implements DatasetAccessor
+public class DatasetAccessorImpl extends RemoteAccessorBase implements DatasetAccessor
 {
     private static final Logger log = LoggerFactory.getLogger(DatasetAccessorImpl.class);
 
@@ -57,10 +58,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
         {
             return getGraphStoreClient().getModel();
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -76,10 +77,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
             if (log.isDebugEnabled()) log.debug("Graph with URI <{}> not found", ex, uri);
             throw ex;
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -95,10 +96,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
             if (log.isDebugEnabled()) log.debug("Graph with URI <{}> not found", ex, uri);
             throw ex;
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
     
@@ -109,10 +110,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
         {
             getGraphStoreClient().putModel(model);
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -123,10 +124,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
         {
             getGraphStoreClient().putModel(uri, model);
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -137,10 +138,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
         {
             getGraphStoreClient().deleteDefault();
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -156,10 +157,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
             if (log.isDebugEnabled()) log.debug("Graph with URI <{}> not found", ex, uri);
             throw ex;
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -170,10 +171,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
         {
             getGraphStoreClient().add(model);
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -184,10 +185,10 @@ public class DatasetAccessorImpl implements DatasetAccessor
         {
             getGraphStoreClient().add(uri, model);
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            if (log.isDebugEnabled()) log.debug("Graph Store backend client error", ex);
-            throw new BadGatewayException(ex);
+            if (log.isDebugEnabled()) log.debug("Graph Store backend error", ex);
+            throw gatewayFailure(ex);
         }
     }
 

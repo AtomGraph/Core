@@ -25,12 +25,9 @@ import static com.atomgraph.core.model.SPARQLEndpoint.NAMED_GRAPH_URI;
 import static com.atomgraph.core.model.SPARQLEndpoint.USING_GRAPH_URI;
 import static com.atomgraph.core.model.SPARQLEndpoint.USING_NAMED_GRAPH_URI;
 import java.io.IOException;
-import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.util.List;
 import jakarta.ws.rs.ProcessingException;
-import jakarta.ws.rs.ServerErrorException;
-import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
@@ -46,7 +43,7 @@ import org.apache.jena.update.UpdateRequest;
  *
  * @author Martynas Jusevičius {@literal <martynas@atomgraph.com>}
  */
-public class EndpointAccessorImpl implements EndpointAccessor
+public class EndpointAccessorImpl extends RemoteAccessorBase implements EndpointAccessor
 {
     
     private final SPARQLClient sparqlClient;
@@ -165,23 +162,6 @@ public class EndpointAccessorImpl implements EndpointAccessor
         {
             throw gatewayFailure(ex);
         }
-    }
-    
-    /**
-     * Decides what a failed request to the endpoint means for this server's response.
-     * The endpoint is behind this one, so its failures are this gateway's: an answer that did not arrive in time is
-     * <code>504 Gateway Timeout</code>, any other failure <code>502 Bad Gateway</code>. The endpoint's own status is
-     * not passed through - it describes the endpoint, not the request this server's caller made.
-     * 
-     * @param ex the failure: an unsuccessful answer, or a request that got none
-     * @return the exception to throw
-     */
-    protected WebApplicationException gatewayFailure(RuntimeException ex)
-    {
-        if (ex instanceof ProcessingException && ex.getCause() instanceof SocketTimeoutException)
-            return new ServerErrorException(Response.Status.GATEWAY_TIMEOUT, ex);
-        
-        return new BadGatewayException(ex);
     }
     
     public SPARQLClient getSPARQLClient()

@@ -16,7 +16,10 @@
 package com.atomgraph.core.client;
 
 import com.atomgraph.core.MediaTypes;
+import com.atomgraph.core.exception.UpstreamResponseException;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import java.net.URI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,6 +49,24 @@ public abstract class ClientBase
         return getMediaTypes().getReadable(clazz).toArray(jakarta.ws.rs.core.MediaType[]::new);
     }
     
+    /**
+     * Passes a successful response through, and reports any other one.
+     * The response that is not passed through is closed here, since the caller's try-with-resources might not have received it.
+     *
+     * @param uri the URI that is reported as having answered
+     * @param cr client response
+     * @return the same response, if its status is successful
+     * @throws UpstreamResponseException if it is not
+     */
+    protected Response successful(URI uri, Response cr)
+    {
+        if (cr.getStatusInfo().getFamily() == Response.Status.Family.SUCCESSFUL) return cr;
+
+        UpstreamResponseException ex = new UpstreamResponseException(uri, cr.getStatusInfo(), cr.getMediaType());
+        cr.close();
+        throw ex;
+    }
+
     public MediaTypes getMediaTypes()
     {
         return mediaTypes;
