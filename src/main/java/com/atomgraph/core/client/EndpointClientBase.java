@@ -92,7 +92,7 @@ public abstract class EndpointClientBase extends ClientBase
 
     public Response head(jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, String> params, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(applyParams(params).request(acceptedTypes), headers).head();
+        return answered(getEndpoint().getUri(), () -> applyHeaders(applyParams(params).request(acceptedTypes), headers).head());
     }
 
     public Response get(jakarta.ws.rs.core.MediaType[] acceptedTypes)
@@ -107,7 +107,7 @@ public abstract class EndpointClientBase extends ClientBase
     
     public Response get(jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, String> params, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(applyParams(params).request(acceptedTypes), headers).get();
+        return answered(getEndpoint().getUri(), () -> applyHeaders(applyParams(params).request(acceptedTypes), headers).get());
     }
 
     public Response post(Object body, MediaType contentType, jakarta.ws.rs.core.MediaType[] acceptedTypes)
@@ -122,7 +122,7 @@ public abstract class EndpointClientBase extends ClientBase
     
     public Response post(Object body, MediaType contentType, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, String> params, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(applyParams(params).request(acceptedTypes), headers).post(Entity.entity(body, contentType));
+        return answered(getEndpoint().getUri(), () -> applyHeaders(applyParams(params).request(acceptedTypes), headers).post(Entity.entity(body, contentType)));
     }
 
     public Response put(Object body, MediaType contentType, jakarta.ws.rs.core.MediaType[] acceptedTypes)
@@ -137,7 +137,7 @@ public abstract class EndpointClientBase extends ClientBase
     
     public Response put(Object body, MediaType contentType, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, String> params, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(applyParams(params).request(acceptedTypes), headers).put(Entity.entity(body, contentType));
+        return answered(getEndpoint().getUri(), () -> applyHeaders(applyParams(params).request(acceptedTypes), headers).put(Entity.entity(body, contentType)));
     }
 
     public Response delete(jakarta.ws.rs.core.MediaType[] acceptedTypes)
@@ -152,7 +152,7 @@ public abstract class EndpointClientBase extends ClientBase
     
     public Response delete(jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, String> params, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(applyParams(params).request(acceptedTypes), headers).delete();
+        return answered(getEndpoint().getUri(), () -> applyHeaders(applyParams(params).request(acceptedTypes), headers).delete());
     }
     
     /**

@@ -16,10 +16,13 @@
 package com.atomgraph.core.client;
 
 import com.atomgraph.core.MediaTypes;
+import com.atomgraph.core.exception.UpstreamNoResponseException;
 import com.atomgraph.core.exception.UpstreamResponseException;
+import jakarta.ws.rs.ProcessingException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.net.URI;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -65,6 +68,29 @@ public abstract class ClientBase
         UpstreamResponseException ex = new UpstreamResponseException(uri, cr.getStatusInfo(), cr.getMediaType());
         cr.close();
         throw ex;
+    }
+
+    /**
+     * Makes a request, and reports an I/O failure of it as the endpoint not having responded.
+     * Any other failure of the JAX-RS client, such as an entity that has no provider, is left as it is.
+     *
+     * @param uri the URI that is reported as not having responded
+     * @param request the request
+     * @return the response
+     * @throws UpstreamNoResponseException if no connection could be made, the response did not arrive in time, or the connection was lost
+     */
+    protected Response answered(URI uri, Supplier<Response> request)
+    {
+        try
+        {
+            return request.get();
+        }
+        catch (ProcessingException ex)
+        {
+            if (ex instanceof UpstreamNoResponseException || !UpstreamNoResponseException.isIOFailure(ex)) throw ex;
+
+            throw new UpstreamNoResponseException(uri, ex);
+        }
     }
 
     public MediaTypes getMediaTypes()

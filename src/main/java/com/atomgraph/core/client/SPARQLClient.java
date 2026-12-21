@@ -150,9 +150,9 @@ public class SPARQLClient extends EndpointClientBase
         // graph URIs, so the length was that of the bare endpoint URI and every query, however
         // large, went out as GET
         if (getQueryURLLength(mergedParams) > getMaxGetRequestSize())
-            return applyHeaders(getEndpoint().request(acceptedTypes), headers).post(Entity.form(mergedParams));
+            return answered(getEndpoint().getUri(), () -> applyHeaders(getEndpoint().request(acceptedTypes), headers).post(Entity.form(mergedParams)));
         else
-            return applyHeaders(applyParams(mergedParams).request(acceptedTypes), headers).get();
+            return answered(getEndpoint().getUri(), () -> applyHeaders(applyParams(mergedParams).request(acceptedTypes), headers).get());
     }
     
     public Model loadModel(Query query)

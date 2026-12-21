@@ -33,6 +33,7 @@ import jakarta.ws.rs.core.Response.Status;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.apache.jena.rdf.model.Model;
 import org.glassfish.jersey.uri.UriComponent;
 import org.slf4j.Logger;
@@ -191,6 +192,12 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
         return super.successful(getEndpoint() != null ? getEndpoint() : uri, cr);
     }
 
+    @Override
+    protected Response answered(URI uri, Supplier<Response> request)
+    {
+        return super.answered(getEndpoint() != null ? getEndpoint() : uri, request);
+    }
+
     protected WebTarget getWebTarget(URI uri)
     {
         WebTarget target;
@@ -232,7 +239,7 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
 
     public Response head(URI uri, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).head();
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).head());
     }
     
     /**
@@ -268,7 +275,7 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
     
     public Response get(URI uri, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).get();
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).get());
     }
     
     /**
@@ -310,7 +317,7 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
         
     public Response post(URI uri, Entity entity, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).post(entity);
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).post(entity));
     }
     
     /**
@@ -349,7 +356,7 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
     
     public Response put(URI uri, Entity entity, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).put(entity);
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).put(entity));
     }
     
     /**
@@ -386,7 +393,7 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
     
     public Response delete(URI uri, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, String> params, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).delete();
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).delete());
     }
 
     /**

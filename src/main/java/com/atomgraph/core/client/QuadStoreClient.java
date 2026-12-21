@@ -162,7 +162,7 @@ public class QuadStoreClient extends EndpointClientBase implements DatasetQuadAc
         WebTarget target = applyParams(params);
         if (log.isDebugEnabled()) log.debug("PATCH Dataset to Quad Store {}", getEndpoint().getUri());
 
-        return target.request().method(HttpMethod.PATCH, Entity.entity(dataset, getDefaultMediaType()));
+        return answered(getEndpoint().getUri(), () -> target.request().method(HttpMethod.PATCH, Entity.entity(dataset, getDefaultMediaType())));
     }
     
 }
