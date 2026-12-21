@@ -83,46 +83,75 @@ public class QuadStoreClient extends EndpointClientBase implements DatasetQuadAc
         return com.atomgraph.core.MediaType.TEXT_NQUADS_TYPE;
     }
     
+    /**
+     * Reads the dataset.
+     *
+     * @return dataset
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public Dataset get()
     {
-        try (Response cr = get(getReadableMediaTypes(Dataset.class)))
+        try (Response cr = successful(get(getReadableMediaTypes(Dataset.class))))
         {
             return cr.readEntity(Dataset.class);
         }
     }
     
+    /**
+     * Adds quads. The status is the only thing that says whether the store has stored them.
+     *
+     * @param dataset quads to add
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void add(Dataset dataset)
     {
-        try (Response response = post(dataset, getDefaultMediaType(), new MediaType[]{}))
+        try (Response response = successful(post(dataset, getDefaultMediaType(), new MediaType[]{})))
         {
             // Response automatically closed by try-with-resources
         }
     }
     
+    /**
+     * Replaces the dataset.
+     *
+     * @param dataset new content
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void replace(Dataset dataset)
     {
-        try (Response response = put(dataset, getDefaultMediaType(), new MediaType[]{}))
+        try (Response response = successful(put(dataset, getDefaultMediaType(), new MediaType[]{})))
         {
             // Response automatically closed by try-with-resources
         }
     }
     
+    /**
+     * Deletes the dataset.
+     *
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void delete()
     {
-        try (Response response = delete(new MediaType[]{}))
+        try (Response response = successful(delete(new MediaType[]{})))
         {
             // Response automatically closed by try-with-resources
         }
     }
 
+    /**
+     * Patches the dataset.
+     *
+     * @param dataset patch
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void patch(Dataset dataset)
     {
-        try (Response response = patch(dataset, new MultivaluedHashMap()))
+        try (Response response = successful(patch(dataset, new MultivaluedHashMap())))
         {
             // Response automatically closed by try-with-resources
         }
@@ -133,7 +162,7 @@ public class QuadStoreClient extends EndpointClientBase implements DatasetQuadAc
         WebTarget target = applyParams(params);
         if (log.isDebugEnabled()) log.debug("PATCH Dataset to Quad Store {}", getEndpoint().getUri());
 
-        return target.request().method(HttpMethod.PATCH, Entity.entity(dataset, getDefaultMediaType()));
+        return answered(getEndpoint().getUri(), () -> target.request().method(HttpMethod.PATCH, Entity.entity(dataset, getDefaultMediaType())));
     }
     
 }

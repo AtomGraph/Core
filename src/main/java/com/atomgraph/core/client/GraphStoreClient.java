@@ -33,6 +33,7 @@ import jakarta.ws.rs.core.Response.Status;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.apache.jena.rdf.model.Model;
 import org.glassfish.jersey.uri.UriComponent;
 import org.slf4j.Logger;
@@ -117,42 +118,86 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
 
     // default graph is not supported
     
+    /**
+     * Reads the default graph.
+     *
+     * @return default graph
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public Model getModel()
     {
-        try (Response cr = get(null))
+        try (Response cr = successful(null, get(null)))
         {
             return cr.readEntity(Model.class);
         }    
     }
     
+    /**
+     * Adds triples to the default graph.
+     *
+     * @param model triples to add
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void add(Model model)
     {
-        try (Response response = post(null, Entity.entity(model, getDefaultMediaType()), new jakarta.ws.rs.core.MediaType[]{}))
+        try (Response response = successful(null, post(null, Entity.entity(model, getDefaultMediaType()), new jakarta.ws.rs.core.MediaType[]{})))
         {
             // Response automatically closed by try-with-resources
         }
     }
     
+    /**
+     * Deletes the default graph.
+     *
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void deleteDefault()
     {
-        try (Response response = delete(null))
+        try (Response response = successful(null, delete(null)))
         {
             // Response automatically closed by try-with-resources
         }
     }
     
+    /**
+     * Replaces the default graph.
+     *
+     * @param model new content
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void putModel(Model model)
     {
-        try (Response response = put(null, Entity.entity(model, getDefaultMediaType()), new jakarta.ws.rs.core.MediaType[]{}))
+        try (Response response = successful(null, put(null, Entity.entity(model, getDefaultMediaType()), new jakarta.ws.rs.core.MediaType[]{})))
         {
             // Response automatically closed by try-with-resources
         }
     }
     
+    /**
+     * Passes a successful response through, and reports any other one.
+     * It is reported as the endpoint's answer or, if graphs are identified directly, as the graph's.
+     *
+     * @param uri graph URI or null, if default graph
+     * @param cr client response
+     * @return the same response, if its status is successful
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if it is not
+     */
+    @Override
+    protected Response successful(URI uri, Response cr)
+    {
+        return super.successful(getEndpoint() != null ? getEndpoint() : uri, cr);
+    }
+
+    @Override
+    protected Response answered(URI uri, Supplier<Response> request)
+    {
+        return super.answered(getEndpoint() != null ? getEndpoint() : uri, request);
+    }
+
     protected WebTarget getWebTarget(URI uri)
     {
         WebTarget target;
@@ -194,14 +239,24 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
 
     public Response head(URI uri, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).head();
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).head());
     }
     
+    /**
+     * Checks whether the store has a named graph.
+     *
+     * @param uri graph URI
+     * @return true if the store answers with success, false if with a redirect or a client error such as <code>404 Not Found</code>
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store answers with a server error
+     */
     @Override
     public boolean containsModel(String uri)
     {
         try (Response cr = head(URI.create(uri)))
         {
+            // a store that failed has not said whether it has the graph
+            if (cr.getStatusInfo().getFamily() == Response.Status.Family.SERVER_ERROR) successful(URI.create(uri), cr);
+
             return cr.getStatusInfo().
                 getFamily().
                 equals(Response.Status.Family.SUCCESSFUL);
@@ -220,9 +275,17 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
     
     public Response get(URI uri, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).get();
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).get());
     }
     
+    /**
+     * Reads a named graph.
+     *
+     * @param uri graph URI
+     * @return named graph
+     * @throws NotFoundException if the store answers <code>404 Not Found</code>
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public Model getModel(String uri)
     {
@@ -230,6 +293,7 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
         {
             // some endpoints might include response body which will not cause NotFoundException in Jersey
             if (cr.getStatus() == Status.NOT_FOUND.getStatusCode()) throw new NotFoundException();
+            successful(URI.create(uri), cr);
 
             cr.getHeaders().putSingle(ModelProvider.REQUEST_URI_HEADER, uri); // provide a base URI hint to ModelProvider
             return cr.readEntity(Model.class);
@@ -253,9 +317,17 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
         
     public Response post(URI uri, Entity entity, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).post(entity);
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).post(entity));
     }
     
+    /**
+     * Adds triples to a named graph.
+     *
+     * @param uri graph URI
+     * @param model triples to add
+     * @throws NotFoundException if the store answers <code>404 Not Found</code>
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void add(String uri, Model model)
     {
@@ -263,6 +335,7 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
         {
             // some endpoints might include response body which will not cause NotFoundException in Jersey
             if (cr.getStatus() == Status.NOT_FOUND.getStatusCode()) throw new NotFoundException();
+            successful(URI.create(uri), cr);
         }
     }
 
@@ -283,13 +356,21 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
     
     public Response put(URI uri, Entity entity, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).put(entity);
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).put(entity));
     }
     
+    /**
+     * Replaces a named graph, or creates it.
+     * A <code>404 Not Found</code> is not reported as a missing graph, since the request does not need one to exist.
+     *
+     * @param uri graph URI
+     * @param model new content
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void putModel(String uri, Model model)
     {
-        try (Response response = put(URI.create(uri), Entity.entity(model, getDefaultMediaType())))
+        try (Response response = successful(URI.create(uri), put(URI.create(uri), Entity.entity(model, getDefaultMediaType()))))
         {
             // Response automatically closed by try-with-resources
         }
@@ -312,16 +393,24 @@ public class GraphStoreClient extends ClientBase implements DatasetAccessor
     
     public Response delete(URI uri, jakarta.ws.rs.core.MediaType[] acceptedTypes, MultivaluedMap<String, String> params, MultivaluedMap<String, Object> headers)
     {
-        return applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).delete();
+        return answered(uri, () -> applyHeaders(getWebTarget(uri).request(acceptedTypes), headers).delete());
     }
 
+    /**
+     * Deletes a named graph.
+     *
+     * @param uri graph URI
+     * @throws NotFoundException if the store answers <code>404 Not Found</code>
+     * @throws com.atomgraph.core.exception.UpstreamResponseException if the store does not answer with success
+     */
     @Override
     public void deleteModel(String uri)
     {
         try (Response cr = delete(URI.create(uri)))
         {
             // some endpoints might include response body which will not cause NotFoundException in Jersey
-            if (cr.getStatus() == Status.NOT_FOUND.getStatusCode()) throw new NotFoundException();                
+            if (cr.getStatus() == Status.NOT_FOUND.getStatusCode()) throw new NotFoundException();
+            successful(URI.create(uri), cr);
         }
     }
 

@@ -16,9 +16,10 @@
 package com.atomgraph.core.model.impl.remote;
 
 import com.atomgraph.core.client.QuadStoreClient;
-import com.atomgraph.core.exception.BadGatewayException;
+import com.atomgraph.core.exception.UpstreamResponseException;
 import com.atomgraph.core.model.DatasetQuadAccessor;
 import jakarta.ws.rs.ClientErrorException;
+import jakarta.ws.rs.ProcessingException;
 import org.apache.jena.query.Dataset;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,7 +28,7 @@ import org.slf4j.LoggerFactory;
  *
  * @author Martynas Jusevičius {@literal <martynas@atomgraph.com>}
  */
-public class DatasetQuadAccessorImpl implements DatasetQuadAccessor
+public class DatasetQuadAccessorImpl extends RemoteAccessorBase implements DatasetQuadAccessor
 {
     private static final Logger log = LoggerFactory.getLogger(DatasetQuadAccessorImpl.class);
 
@@ -51,9 +52,9 @@ public class DatasetQuadAccessorImpl implements DatasetQuadAccessor
         {
             return getQuadStoreClient().get();
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            throw new BadGatewayException(ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -64,9 +65,9 @@ public class DatasetQuadAccessorImpl implements DatasetQuadAccessor
         {
             getQuadStoreClient().add(dataset);
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            throw new BadGatewayException(ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -77,9 +78,9 @@ public class DatasetQuadAccessorImpl implements DatasetQuadAccessor
         {
             getQuadStoreClient().replace(dataset);
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            throw new BadGatewayException(ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -90,9 +91,9 @@ public class DatasetQuadAccessorImpl implements DatasetQuadAccessor
         {
             getQuadStoreClient().delete();
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            throw new BadGatewayException(ex);
+            throw gatewayFailure(ex);
         }
     }
 
@@ -103,9 +104,9 @@ public class DatasetQuadAccessorImpl implements DatasetQuadAccessor
         {
             getQuadStoreClient().patch(dataset);
         }
-        catch (ClientErrorException ex)
+        catch (ClientErrorException | UpstreamResponseException | ProcessingException ex)
         {
-            throw new BadGatewayException(ex);
+            throw gatewayFailure(ex);
         }
     }
     
